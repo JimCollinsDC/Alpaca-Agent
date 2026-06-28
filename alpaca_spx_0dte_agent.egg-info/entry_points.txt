@@ -1,0 +1,9 @@
+[console_scripts]
+dry-run = app.cli:dry_run_cmd
+evaluate-policy = app.cli:evaluate_policy_cmd
+promote-policy = app.cli:promote_policy_cmd
+replay-day = app.cli:replay_day_cmd
+report-daily = app.cli:report_daily_cmd
+rollback-policy = app.cli:rollback_policy_cmd
+run-autonomous-paper = app.cli:run_autonomous_paper_cmd
+run-once = app.cli:run_once_cmd

@@ -1,0 +1,247 @@
+Metadata-Version: 2.4
+Name: alpaca-spx-0dte-agent
+Version: 0.1.0
+Summary: Autonomous SPX 0DTE options paper trading system with strict safety guardrails
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: alpaca-py>=0.28.0
+Requires-Dist: fastapi>=0.115.0
+Requires-Dist: uvicorn>=0.30.0
+Requires-Dist: apscheduler>=3.10.4
+Requires-Dist: pydantic>=2.8.0
+Requires-Dist: pydantic-settings>=2.4.0
+Requires-Dist: pandas>=2.2.0
+Requires-Dist: numpy>=2.0.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.2.0; extra == "dev"
+Requires-Dist: pytest-cov>=5.0.0; extra == "dev"
+Requires-Dist: httpx>=0.27.0; extra == "dev"
+
+# SPX 0DTE Autonomous Paper Trading Agent (Alpaca)
+
+Production-grade starter project for autonomous SPX 0DTE options paper trading where AI agents can place orders directly in Alpaca paper mode, constrained by deterministic hard risk limits and full auditability.
+
+## Safety First (Non-Negotiable)
+
+1. Paper account only. Runtime refuses non-paper Alpaca endpoints.
+2. Global kill switch halts new orders immediately.
+3. Hard daily loss, max gross exposure, and max positions enforced pre-trade.
+4. Any risk breach forces safe mode (reduce-only).
+5. Every decision is persisted with rationale, confidence, policy version, and event details.
+
+## Stack
+
+- Python 3.11+
+- alpaca-py
+- FastAPI
+- APScheduler
+- pydantic + pydantic-settings
+- sqlite
+- pandas + numpy
+- pytest
+
+## Architecture
+
+### Agent Execution Plane
+- Signal agent: creates candidate intents.
+- Risk agent: hard-constraint validation.
+- Execution agent: submit/replace/cancel via order router.
+- Portfolio agent: exposure and PnL snapshots.
+- Watchdog agent: health and policy drift checks.
+
+### Learning Plane
+- Evaluator agent: scores realized outcomes and quality.
+- Optimizer agent: proposes candidate policy updates.
+- Regime agent: detects market state and stability.
+
+### Governance Plane
+- Policy registry with versioning and quantitative gates.
+- Guardrails are immutable at runtime for live intents.
+- Automatic rollback to last stable policy when breaches occur.
+
+## Project Structure
+
+- app/config.py
+- app/agents/
+- app/broker/alpaca_client.py
+- app/risk/hard_limits.py
+- app/execution/order_router.py
+- app/execution/reconciliation.py
+- app/state/ledger.py
+- app/state/policy_registry.py
+- app/reporting/daily_report.py
+- app/api.py
+- app/main.py
+- app/cli.py
+- app/server.py
+- templates/
+- tests/
+
+## Setup
+
+1. Create venv and install:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e .[dev]
+```
+
+2. Create env file:
+
+```bash
+copy .env.example .env
+```
+
+3. Confirm paper-only endpoint in .env:
+
+```text
+ALPACA_BASE_URL=https://paper-api.alpaca.markets
+```
+
+## Run
+
+### Autonomous paper mode
+
+```bash
+run-autonomous-paper --cycles 100
+```
+
+### One iteration
+
+```bash
+run-once
+```
+
+### Dry run (kill switch forced on)
+
+```bash
+dry-run
+```
+
+### API server
+
+```bash
+uvicorn app.server:app --host 0.0.0.0 --port 8000
+```
+
+## Operational Endpoints
+
+- GET /status
+- GET /health
+- GET /metrics
+- POST /kill-switch/on
+- POST /kill-switch/off
+- GET /policy/current
+- GET /orders/open
+- GET /positions
+- GET /risk/breaches
+
+## CLI Commands
+
+- run-autonomous-paper
+- run-once
+- dry-run
+- replay-day
+- evaluate-policy
+- promote-policy
+- rollback-policy
+- report-daily
+
+## Learning and Self-Improvement
+
+- Daily reinforcement loop: PnL, slippage, and risk events.
+- Weekly optimization: candidate policy with quantitative gates.
+- Promotion only when gates pass.
+- Auto-demotion hook and rollback to stable policy.
+- Policy regret tracking and attribution hooks are persisted in ledger state.
+
+## Emergency Procedures
+
+1. Stop new entries immediately:
+   - POST /kill-switch/on
+2. Force safe mode verification:
+   - GET /status and check safe_mode=true
+3. Cancel stale orders:
+   - Use execution agent cancel path for open orders
+4. Rollback policy:
+   - rollback-policy <version_id>
+5. Generate forensic report:
+   - report-daily --output reports/emergency_report.md
+
+## Testing
+
+```bash
+pytest -q
+```
+
+Coverage targets include:
+- hard limit unit checks
+- mocked broker integration and failure injection
+- end-to-end day simulation
+- kill switch and safe mode behavior
+- policy promotion and rollback regressions
+
+## Notes
+
+- This repository is paper-only by design.
+- Do not provide or load live trading credentials.
+- For production hardening, add signed policy artifacts, immutable object storage for logs, and out-of-process risk controls.# SPX 0DTE Alpaca Paper Agent
+
+Production-oriented Python scaffold for autonomous SPX 0DTE options paper trading on Alpaca with deterministic guardrails, full auditability, and policy lifecycle management.
+
+## Safety Invariants
+
+- Paper account only; the app rejects non-paper Alpaca URLs.
+- Global kill switch blocks all new orders.
+- Hard pre-trade checks enforce daily loss, gross exposure, and position constraints.
+- Any risk breach sets safe mode: reduce-only allowed, no new risk.
+- Every decision/event is persisted with rationale and policy version.
+
+## Architecture
+
+- Agent Execution Plane: signal, risk, execution, portfolio, watchdog.
+- Learning Plane: evaluator, optimizer, regime.
+- Governance Plane: policy registry, guardrails, rollback.
+
+## Quick Start
+
+1. Create venv and install dependencies.
+2. Copy `.env.example` to `.env` and set paper credentials.
+3. Initialize database and run one dry cycle.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .[dev]
+Copy-Item .env.example .env
+python -m app.main
+```
+
+## Runbook
+
+- Start API/scheduler: `python -m app.main`
+- Autonomous loop: `run-autonomous-paper --interval-seconds 30`
+- One cycle: `run-once`
+- Dry run: `dry-run`
+- Replay day: `replay-day --date 2026-06-27`
+- Evaluate policy: `evaluate-policy --version policy_v1`
+- Promote policy: `promote-policy --version policy_candidate_1`
+- Rollback policy: `rollback-policy`
+- Daily report: `report-daily --date 2026-06-27`
+
+## Emergency Procedures
+
+1. Activate kill switch immediately:
+   - API: `POST /kill-switch/on`
+   - CLI fallback: set `KILL_SWITCH=true` and restart runner.
+2. Verify `GET /status` shows `kill_switch: true`.
+3. Confirm no new orders are submitted.
+4. Keep reduce-only mode until root cause and policy rollback are complete.
+5. Run `report-daily` and preserve ledger DB for audit.
+
+## Notes
+
+- SQLite is v1 storage for event ledger and state.
+- `app/broker/alpaca_client.py` can be swapped with mock clients for simulation.
+- Hermes/OpenClaw integration points are represented by optional runtime adapters.

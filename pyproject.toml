@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alpaca-spx-0dte-agent"
+version = "0.1.0"
+description = "Autonomous SPX 0DTE options paper trading system with strict safety guardrails"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "alpaca-py>=0.28.0",
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "apscheduler>=3.10.4",
+  "pydantic>=2.8.0",
+  "pydantic-settings>=2.4.0",
+  "pandas>=2.2.0",
+  "numpy>=2.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2.0",
+  "pytest-cov>=5.0.0",
+  "httpx>=0.27.0"
+]
+
+[project.scripts]
+run-autonomous-paper = "app.cli:run_autonomous_paper_cmd"
+run-once = "app.cli:run_once_cmd"
+dry-run = "app.cli:dry_run_cmd"
+replay-day = "app.cli:replay_day_cmd"
+evaluate-policy = "app.cli:evaluate_policy_cmd"
+promote-policy = "app.cli:promote_policy_cmd"
+rollback-policy = "app.cli:rollback_policy_cmd"
+report-daily = "app.cli:report_daily_cmd"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

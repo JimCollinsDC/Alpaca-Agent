@@ -103,6 +103,13 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 run-once
 ```
 
+By default, new orders are blocked when the market is closed and return
+`market_closed`. To allow after-hours submission, set:
+
+```text
+ALLOW_AFTER_HOURS=true
+```
+
 ### 4. Run dry mode with kill switch on
 
 ```powershell
@@ -130,9 +137,9 @@ run-autonomous-paper --cycles 100
 - POST /kill-switch/on
 - POST /kill-switch/off
 
-## Hermes / OpenClaw Runtime Instructions
+## Hermes / OpenClaw / Alpaca MCP Runtime Instructions
 
-This project ships with a runtime adapter in app/agents/runtime_adapter.py. It currently provides a local adapter and stub adapters for Hermes/OpenClaw.
+This project ships with a runtime adapter in app/agents/runtime_adapter.py. It provides local, Hermes, OpenClaw, and `alpaca_mcp` runtime modes.
 
 ### Select runtime
 
@@ -154,6 +161,12 @@ or
 AGENT_RUNTIME=openclaw
 ```
 
+or
+
+```text
+AGENT_RUNTIME=alpaca_mcp
+```
+
 Equivalent shell override:
 
 ```powershell
@@ -165,6 +178,63 @@ $env:AGENT_RUNTIME = "hermes"
 - local: default runtime used by the orchestrator.
 - hermes: adapter object is selected and can be wired to a Hermes endpoint.
 - openclaw: adapter object is selected and can be wired to an OpenClaw endpoint.
+- alpaca_mcp: runtime executes a local bridge command that reads JSON from stdin and returns JSON to stdout.
+
+## Alpaca MCP (Repo-Scoped)
+
+This repository includes workspace-scoped MCP server config in .vscode/mcp.json.
+
+### 1. MCP server config
+
+- File: .vscode/mcp.json
+- Server name: `alpaca`
+- Launch: `uvx alpaca-mcp-server`
+- Credentials: loaded from environment variables (no hardcoded secrets)
+
+### 2. Environment variables
+
+Set these in `.env`:
+
+```text
+ALPACA_API_KEY=YOUR_PAPER_API_KEY
+ALPACA_SECRET_KEY=YOUR_PAPER_SECRET_KEY
+ALPACA_BASE_URL=https://paper-api.alpaca.markets
+AGENT_RUNTIME=alpaca_mcp
+ALPACA_MCP_BRIDGE_COMMAND=.\.venv\Scripts\python scripts\alpaca_mcp_bridge.py
+ALPACA_MCP_TIMEOUT_SECONDS=20
+```
+
+### 3. Bridge contract
+
+The `alpaca_mcp` runtime mode calls `ALPACA_MCP_BRIDGE_COMMAND` with:
+
+- stdin: JSON payload
+- stdout: JSON response
+
+Reference bridge script included:
+
+- scripts/alpaca_mcp_bridge.py
+
+Replace `handle_payload(...)` in that script with your real MCP tool orchestration logic.
+
+### 4. Verify MCP wiring
+
+1. Run tests:
+
+```powershell
+.\.venv\Scripts\python -m pytest -q
+```
+
+1. Run one cycle:
+
+```powershell
+run-once
+```
+
+1. Confirm runtime and status:
+
+- GET /status
+- GET /health
 
 ### Wire real Hermes/OpenClaw endpoints
 

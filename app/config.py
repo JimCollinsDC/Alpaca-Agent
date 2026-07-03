@@ -22,7 +22,22 @@ class Settings(BaseSettings):
     app_name: str = "spx-0dte-paper-agent"
     environment: Literal["dev", "test", "prod"] = "dev"
     timezone: str = "America/New_York"
-    agent_runtime: Literal["local", "hermes", "openclaw"] = "local"
+    trade_symbol: str = Field(default="SPY", alias="TRADE_SYMBOL")
+    agent_runtime: Literal[
+        "local",
+        "hermes",
+        "openclaw",
+        "alpaca_mcp",
+    ] = "local"
+
+    alpaca_mcp_bridge_command: str = Field(
+        default="",
+        alias="ALPACA_MCP_BRIDGE_COMMAND",
+    )
+    alpaca_mcp_timeout_seconds: int = Field(
+        default=20,
+        alias="ALPACA_MCP_TIMEOUT_SECONDS",
+    )
 
     alpaca_api_key: str = Field(default="", alias="ALPACA_API_KEY")
     alpaca_secret_key: str = Field(default="", alias="ALPACA_SECRET_KEY")
@@ -34,7 +49,7 @@ class Settings(BaseSettings):
 
     db_path: Path = Path("data/ledger.db")
     allowed_underlyings: list[str] = Field(
-        default_factory=lambda: ["SPX", "SPXW"]
+        default_factory=lambda: ["SPX", "SPXW", "SPY"]
     )
     allowed_expiry_dte: list[int] = Field(default_factory=lambda: [0])
 
@@ -43,6 +58,10 @@ class Settings(BaseSettings):
     max_positions: int = 6
     max_order_notional: float = 5000.0
     stale_market_data_seconds: int = 10
+    allow_after_hours: bool = Field(
+        default=False,
+        alias="ALLOW_AFTER_HOURS",
+    )
 
     kill_switch_default: bool = False
     policy_version_default: str = "policy-v1"

@@ -126,6 +126,22 @@ class OrderRouter:
                 "safe_mode": risk.safe_mode,
             }
 
+        if (
+            not self.settings.allow_after_hours
+            and not self.broker.is_market_open()
+        ):
+            self.ledger.record_risk_event(
+                event_type="order_blocked",
+                severity="medium",
+                action_taken="market_closed",
+                details={"intent": asdict(intent)},
+            )
+            return {
+                "accepted": False,
+                "reasons": ["market_closed"],
+                "safe_mode": risk.safe_mode,
+            }
+
         order_req = {
             "symbol": intent.symbol,
             "qty": intent.qty,

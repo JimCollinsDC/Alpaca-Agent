@@ -55,7 +55,11 @@ class Runtime:
         self.evaluator_agent = EvaluatorAgent()
         self.optimizer_agent = OptimizerAgent()
         self.regime_agent = RegimeAgent()
-        self.agent_runtime = build_runtime(self.settings.agent_runtime)
+        self.agent_runtime = build_runtime(
+            self.settings.agent_runtime,
+            self.settings.alpaca_mcp_bridge_command,
+            self.settings.alpaca_mcp_timeout_seconds,
+        )
 
         self.kill_switch = bool(
             self.ledger.get_state(
@@ -162,7 +166,7 @@ class Runtime:
         intent = self.signal_agent.generate(
             strategy_id="spx-0dte-core",
             policy_version=active_policy,
-            symbol="SPX 0DTE C",
+            symbol=self.settings.trade_symbol,
             mark_price=mark_price,
             regime=regime,
         )

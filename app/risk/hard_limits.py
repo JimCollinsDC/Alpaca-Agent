@@ -77,7 +77,7 @@ class HardLimitEngine:
         if kill_switch:
             reasons.append("kill_switch_enabled")
 
-        if account.account_status.lower() != "active":
+        if "active" not in account.account_status.lower():
             reasons.append("account_not_active")
         if not account.is_connected:
             reasons.append("broker_connectivity_down")

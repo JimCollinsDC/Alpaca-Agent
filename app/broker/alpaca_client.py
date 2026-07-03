@@ -6,13 +6,22 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
+from requests import RequestException
+
 from app.config import Settings
 
 try:
+    from alpaca.common.exceptions import APIError
     from alpaca.trading.client import TradingClient
-    from alpaca.trading.requests import ReplaceOrderRequest
+    from alpaca.trading.enums import OrderSide, OrderType, TimeInForce
+    from alpaca.trading.requests import LimitOrderRequest, ReplaceOrderRequest
 except ImportError:  # pragma: no cover
+    APIError = RuntimeError
     TradingClient = None
+    OrderSide = None
+    OrderType = None
+    TimeInForce = None
+    LimitOrderRequest = None
     ReplaceOrderRequest = None
 
 
@@ -84,8 +93,9 @@ class PaperAlpacaClient:
                 connected=True,
             )
         acct = self._client.get_account()
+        acct_status = getattr(acct.status, "value", acct.status)
         return BrokerAccount(
-            status=str(acct.status),
+            status=str(acct_status),
             equity=float(acct.equity),
             buying_power=float(acct.buying_power),
             day_pnl=float(acct.equity) - float(acct.last_equity),
@@ -110,6 +120,16 @@ class PaperAlpacaClient:
             )
         return out
 
+    def is_market_open(self) -> bool:
+        """Return whether the primary market session is currently open."""
+        if self._client is None:
+            return True
+        try:
+            clock = self._client.get_clock()
+            return bool(clock.is_open)
+        except (ConnectionError, RuntimeError, ValueError, TypeError):
+            return False
+
     def submit_order(self, order_req: Any) -> BrokerOrder:
         """Submit a new order and return normalized order details."""
         if self._client is None:
@@ -126,7 +146,43 @@ class PaperAlpacaClient:
                 submitted_at=now,
             )
 
-        order = self._client.submit_order(order_data=order_req)
+        if (
+            isinstance(order_req, dict)
+            and LimitOrderRequest is not None
+            and OrderSide is not None
+            and OrderType is not None
+            and TimeInForce is not None
+        ):
+            side_value = str(order_req.get("side", "buy")).lower()
+            type_value = str(order_req.get("type", "limit")).lower()
+            tif_value = str(order_req.get("time_in_force", "day")).lower()
+            request = LimitOrderRequest(
+                symbol=str(order_req["symbol"]),
+                qty=float(order_req["qty"]),
+                side=OrderSide(side_value),
+                type=OrderType(type_value),
+                time_in_force=TimeInForce(tif_value),
+                limit_price=(
+                    float(order_req["limit_price"])
+                    if order_req.get("limit_price") is not None
+                    else None
+                ),
+                client_order_id=order_req.get("client_order_id"),
+            )
+            order_data = request
+        else:
+            order_data = order_req
+
+        try:
+            order = self._client.submit_order(order_data=order_data)
+        except (
+            APIError,
+            RequestException,
+            ConnectionError,
+            ValueError,
+            TypeError,
+        ) as exc:  # pragma: no cover
+            raise RuntimeError(f"broker_submit_failed: {exc}") from exc
         return BrokerOrder(
             order_id=str(order.id),
             client_order_id=str(order.client_order_id),
